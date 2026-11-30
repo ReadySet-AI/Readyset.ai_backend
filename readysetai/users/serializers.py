@@ -5,7 +5,12 @@ from django.utils.encoding import force_str
 from django.utils.http import urlsafe_base64_decode
 from django.contrib.auth.tokens import default_token_generator
 
+from newcomer.models import NewcomerStatus
+from mentors.models import MentorStatus
 from users.models import CustomUser
+from django.core.exceptions import ObjectDoesNotExist
+
+from rest_framework_simplejwt.tokens import RefreshToken
 
 
 class ActivateUserSerializer(serializers.Serializer):
@@ -47,12 +52,78 @@ class ActivateUserSerializer(serializers.Serializer):
         return data
 
     def create(self, validated_data):
-        password = validated_data.pop("password")
+        password = validated_data["password"]
+        user = validated_data["user"]
 
         with transaction.atomic():
-            user = validated_data['user']
+            try:
+                newcomer = user.newcomer
+                newcomer.status = NewcomerStatus.READY.value
+                newcomer.save(update_fields=["status"])
+            except ObjectDoesNotExist:
+                pass
+
+            try:
+                mentor = user.mentor
+                mentor.status = MentorStatus.ACTIVE.value
+                mentor.save(update_fields=["status"])
+            except ObjectDoesNotExist:
+                pass
+
             user.set_password(password)
             user.is_active = True
-            user.save()
+            user.save(update_fields=["password", "is_active"])
 
         return user
+
+
+class CustomObtainTokenSerializer(serializers.Serializer):
+    email = serializers.EmailField(write_only=True)
+    password = serializers.CharField(write_only=True, min_length=8)
+
+    access = serializers.CharField(read_only=True)
+    refresh = serializers.CharField(read_only=True)
+
+    def validate(self, attrs):
+        email = attrs.get("email").lower().strip()
+        password = attrs.get("password")
+
+        if not email or not password:
+            raise serializers.ValidationError(
+                {"detail": "Both email and password are required"}
+            )
+
+        try:
+            user = CustomUser.objects.filter(is_active=True).get(
+                email__iexact=email
+            )
+        except CustomUser.DoesNotExist:
+            raise serializers.ValidationError(
+                {"detail": "No active account found with given credentials"}
+            )
+
+        if not user.check_password(password):
+            raise serializers.ValidationError({"detail": "Invalid password"})
+
+        newcomer = getattr(user, "newcomer", None)
+        mentor = getattr(user, "mentor", None)
+
+        if (
+            newcomer is not None
+            and newcomer.status != NewcomerStatus.READY.value
+        ):
+            raise serializers.ValidationError(
+                {"detail": "Newcomer account is not ready"}
+            )
+
+        if mentor is not None and mentor.status != MentorStatus.ACTIVE.value:
+            raise serializers.ValidationError(
+                {"detail": "Mentor account is not active"}
+            )
+
+        refresh = RefreshToken.for_user(user)
+
+        return {
+            "access": str(refresh.access_token),
+            "refresh": str(refresh),
+        }

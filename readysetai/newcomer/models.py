@@ -23,6 +23,13 @@ class Newcomer(TimeStampMixin):
         blank=True,
         related_name='newcomers',
     )
+    company = models.ForeignKey(
+        "companies.Company",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='newcomers',
+    )
     post = models.CharField(max_length=255, blank=False, null=False)
     status = models.CharField(
         max_length=50,
@@ -37,4 +44,4 @@ class Newcomer(TimeStampMixin):
         db_table = 'newcomers'
 
     def __str__(self):
-        return self.name
+        return f'{self.user.email}'

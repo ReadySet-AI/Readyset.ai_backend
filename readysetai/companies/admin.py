@@ -11,3 +11,4 @@ class CompanyAdmin(admin.ModelAdmin):
         'status',
         'company_admin',
     )
+    list_display_links = ('id', 'name')
