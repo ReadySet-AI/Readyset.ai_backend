@@ -39,9 +39,9 @@ class Newcomer(TimeStampMixin):
     start_date = models.DateField(null=True, blank=True)
 
     class Meta:
+        db_table = 'newcomers'
         verbose_name = 'Newcomer'
         verbose_name_plural = 'Newcomers'
-        db_table = 'newcomers'
 
     def __str__(self):
         return f'{self.user.email}'
