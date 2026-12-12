@@ -7,10 +7,17 @@ from django.contrib.auth.tokens import default_token_generator
 
 from newcomer.models import NewcomerStatus
 from mentors.models import MentorStatus
+from company_admin.models import CompanyAdminStatus
 from users.models import CustomUser
 from django.core.exceptions import ObjectDoesNotExist
 
 from rest_framework_simplejwt.tokens import RefreshToken
+
+PROFILE_STATUS_MAP = {
+    "newcomer": NewcomerStatus.READY.value,
+    "mentor": MentorStatus.ACTIVE.value,
+    "company_admin": CompanyAdminStatus.ACTIVE.value,
+}
 
 
 class ActivateUserSerializer(serializers.Serializer):
@@ -56,19 +63,13 @@ class ActivateUserSerializer(serializers.Serializer):
         user = validated_data["user"]
 
         with transaction.atomic():
-            try:
-                newcomer = user.newcomer
-                newcomer.status = NewcomerStatus.READY.value
-                newcomer.save(update_fields=["status"])
-            except ObjectDoesNotExist:
-                pass
-
-            try:
-                mentor = user.mentor
-                mentor.status = MentorStatus.ACTIVE.value
-                mentor.save(update_fields=["status"])
-            except ObjectDoesNotExist:
-                pass
+            for profile, status in PROFILE_STATUS_MAP.items():
+                try:
+                    _profile = getattr(user, profile)
+                    _profile.status = status
+                    _profile.save(update_fields=["status"])
+                except ObjectDoesNotExist:
+                    pass
 
             user.set_password(password)
             user.is_active = True
@@ -105,21 +106,20 @@ class CustomObtainTokenSerializer(serializers.Serializer):
         if not user.check_password(password):
             raise serializers.ValidationError({"detail": "Invalid password"})
 
-        newcomer = getattr(user, "newcomer", None)
-        mentor = getattr(user, "mentor", None)
+        for profile, status in PROFILE_STATUS_MAP.items():
+            try:
+                _profile = getattr(user, profile)
+            except ObjectDoesNotExist:
+                continue
 
-        if (
-            newcomer is not None
-            and newcomer.status != NewcomerStatus.READY.value
-        ):
-            raise serializers.ValidationError(
-                {"detail": "Newcomer account is not ready"}
-            )
-
-        if mentor is not None and mentor.status != MentorStatus.ACTIVE.value:
-            raise serializers.ValidationError(
-                {"detail": "Mentor account is not active"}
-            )
+            if _profile.status != status:
+                raise serializers.ValidationError(
+                    {
+                        "detail": (
+                            f"{profile.replace("_", " ").title()} account is not {status.lower()}"
+                        )
+                    }
+                )
 
         refresh = RefreshToken.for_user(user)
 

@@ -14,7 +14,10 @@ class NewcomerStatus(Enum):
 
 class Newcomer(TimeStampMixin):
     user = models.OneToOneField(
-        'users.CustomUser', on_delete=models.CASCADE, related_name='newcomer'
+        'users.CustomUser',
+        on_delete=models.CASCADE,
+        related_name='newcomer',
+        primary_key=True,
     )
     mentor = models.ForeignKey(
         Mentor,
