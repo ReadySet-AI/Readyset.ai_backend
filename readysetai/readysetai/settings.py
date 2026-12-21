@@ -50,6 +50,7 @@ INSTALLED_APPS = [
     'rest_framework_simplejwt',
     'corsheaders',
     'users.apps.UsersConfig',
+    'position_profile',
     'company_admin',
     'companies',
     'mentors',
@@ -92,7 +93,7 @@ DATABASES = {
         default=os.environ.get("DATABASE_URL"),
         conn_max_age=600,
         conn_health_checks=True,
-        ssl_require=True,
+        # ssl_require=True,
     )
 }
 
@@ -160,5 +161,8 @@ JAZZMIN_SETTINGS = {
         "mentors.mentor": "fas fa-chalkboard-teacher",
         "newcomer.newcomer": "fas fa-user-graduate",
         "company_admin.companyadmin": "fas fa-user-tie",
+        "position_profile.positionprofile": "fas fa-briefcase",
+        "position_profile.mandatorycriteria": "fas fa-check-circle",
+        "position_profile.criticalblocker": "fas fa-exclamation-triangle",
     },
 }
