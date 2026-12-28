@@ -5,18 +5,24 @@ from django.utils.encoding import force_str
 from django.utils.http import urlsafe_base64_decode
 from django.contrib.auth.tokens import default_token_generator
 
-from newcomer.models import NewcomerStatus
-from mentors.models import MentorStatus
-from company_admin.models import CompanyAdminStatus
+from newcomer.models import NewcomerStatus, Newcomer
+from mentors.models import MentorStatus, Mentor
+from company_admin.models import CompanyAdminStatus, CompanyAdmin
 from users.models import CustomUser
 from django.core.exceptions import ObjectDoesNotExist
 
 from rest_framework_simplejwt.tokens import RefreshToken
 
 PROFILE_STATUS_MAP = {
-    "newcomer": NewcomerStatus.READY.value,
-    "mentor": MentorStatus.ACTIVE.value,
-    "company_admin": CompanyAdminStatus.ACTIVE.value,
+    Newcomer._meta.get_field(
+        'user'
+    ).remote_field.related_name: NewcomerStatus.READY.value,
+    Mentor._meta.get_field(
+        'user'
+    ).remote_field.related_name: MentorStatus.ACTIVE.value,
+    CompanyAdmin._meta.get_field(
+        'user'
+    ).remote_field.related_name: CompanyAdminStatus.ACTIVE.value,
 }
 
 
@@ -127,3 +133,25 @@ class CustomObtainTokenSerializer(serializers.Serializer):
             "access": str(refresh.access_token),
             "refresh": str(refresh),
         }
+
+
+class CustomUserSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = CustomUser
+        fields = (
+            "id",
+            "email",
+            "first_name",
+            "last_name",
+            "is_active",
+            "is_staff",
+            "is_superuser",
+            "date_joined",
+        )
+        read_only_fields = (
+            "id",
+            "is_active",
+            "is_staff",
+            "is_superuser",
+            "date_joined",
+        )

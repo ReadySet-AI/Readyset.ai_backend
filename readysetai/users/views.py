@@ -14,7 +14,7 @@ class ActivateUserView(APIView):
     serializer_class = ActivateUserSerializer
 
     def post(self, request):
-        serializer = ActivateUserSerializer(data=request.data)
+        serializer = self.serializer_class(data=request.data)
         if serializer.is_valid():
             serializer.save()
             return Response(
