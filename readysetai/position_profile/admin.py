@@ -6,5 +6,5 @@ from position_profile.models import (
 )
 
 admin.site.register(PositionProfile)
-admin.site.register(MandatoryCriteria)
-admin.site.register(CriticalBlocker)
+# admin.site.register(MandatoryCriteria)
+# admin.site.register(CriticalBlocker)

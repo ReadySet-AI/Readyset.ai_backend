@@ -162,7 +162,7 @@ JAZZMIN_SETTINGS = {
         "newcomer.newcomer": "fas fa-user-graduate",
         "company_admin.companyadmin": "fas fa-user-tie",
         "position_profile.positionprofile": "fas fa-briefcase",
-        "position_profile.mandatorycriteria": "fas fa-check-circle",
-        "position_profile.criticalblocker": "fas fa-exclamation-triangle",
+        # "position_profile.mandatorycriteria": "fas fa-check-circle",
+        # "position_profile.criticalblocker": "fas fa-exclamation-triangle",
     },
 }
